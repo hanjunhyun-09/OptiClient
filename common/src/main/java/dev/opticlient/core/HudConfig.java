@@ -72,6 +72,10 @@ public class HudConfig {
     public int crosshairColor = 0;
     /** 크기 0 작게, 1 보통, 2 크게 */
     public int crosshairSize = 1;
+    /** 리치 도우미: 이 거리까지 초록, 여기서 3칸까지는 노랑 (서버 지연·판정 여유를 감안해 3칸보다 조금 짧게) */
+    public double reachSafe = 2.8;
+    /** 공격이 서버에서 들어간 순간 크로스헤어 주변에 표시 */
+    public boolean hitMarker = true;
 
     public Map<String, ModuleState> modules = new LinkedHashMap<String, ModuleState>();
 

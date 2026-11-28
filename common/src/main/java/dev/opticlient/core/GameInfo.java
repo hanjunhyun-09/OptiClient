@@ -59,7 +59,7 @@ public interface GameInfo {
         return 0;
     }
 
-    /** id 엔티티 정보를 out 에 채운다. 없거나 살아 있는 엔티티가 아니면 false */
+    /** id 엔티티 정보를 out 에 채운다. 없거나 생명체가 아니면 false (죽는 중이면 true + out.alive = false) */
     default boolean entity(int id, Target out) {
         return false;
     }
@@ -105,5 +105,30 @@ public interface GameInfo {
     /** 공격 쿨다운 (1 = 준비됨). 1.8.9 처럼 쿨다운이 없으면 1 */
     default float attackCooldown() {
         return 1f;
+    }
+
+    /** 지금 공격할 수 있는 최대 거리 (서바이벌 3칸) */
+    default double attackRange() {
+        return 3.0;
+    }
+
+    /** 월드 시간 (틱, 하루 24000). 모르면 -1 */
+    default long worldTime() {
+        return -1;
+    }
+
+    /** 발밑 블록 빛 (0~15). 모르면 -1 */
+    default int blockLight() {
+        return -1;
+    }
+
+    /** 적대 몹이 생길 수 있는 블록 빛 최대값 (1.18+ 는 0, 1.8.9 는 7) */
+    default int mobSpawnLight() {
+        return 0;
+    }
+
+    /** 차원 이름 (overworld / the_nether / the_end). 모르면 null */
+    default String dimension() {
+        return null;
     }
 }

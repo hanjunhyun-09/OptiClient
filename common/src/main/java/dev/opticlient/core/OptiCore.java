@@ -214,9 +214,10 @@ public final class OptiCore {
         } catch (RuntimeException ignored) {
             PvpAids.aim = -1;
         }
-        if (customCrosshair() && g.firstPerson()) {
+        if (g.firstPerson()) {
             try {
-                Crosshair.render(r, g, sw, sh);
+                if (customCrosshair()) Crosshair.render(r, g, sw, sh);
+                if (config.hitMarker) Crosshair.hitMarker(r, sw, sh);
             } catch (RuntimeException ignored) {
             }
         }

@@ -11,4 +11,6 @@ public final class Target {
     public double distance;
     /** 플레이어인지 */
     public boolean player;
+    /** 살아 있는지 (죽는 애니메이션 중이면 false) */
+    public boolean alive = true;
 }

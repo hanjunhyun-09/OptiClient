@@ -210,7 +210,13 @@ final class DevAutoTest {
                 }
                 OptiCore.config.crosshair = true;
                 OptiCore.config.crosshairStyle = 2;
-                OptiCore.config.crosshairColor = 2;
+                OptiCore.config.crosshairColor = 0;
+                OptiCore.config.reachAssist = true;
+                    dev.opticlient.core.PvpAids.anyEntityForTest = true;
+                for (String id : new String[]{"pvpstats", "worldinfo"}) {
+                    HudConfig.ModuleState s = OptiCore.config.modules.get(id);
+                    if (s != null) s.enabled = true;
+                }
                 OptiCore.config.hitboxes = true;
                 OptiCore.config.noHurtCam = true;
                 OptiCore.config.lowFire = true;
@@ -238,7 +244,14 @@ final class DevAutoTest {
                 log(String.format(java.util.Locale.ROOT, "PvP 확인: 콤보 %d / 리치 %.2f / 타깃 %s 체력 %.1f / 아이템 %s",
                         OptiCore.PVP.combo(), OptiCore.PVP.reach(), OptiCore.PVP.target.name, OptiCore.PVP.target.health,
                         FabricGameInfo.INSTANCE.inventory()));
+                log(String.format(java.util.Locale.ROOT, "리치 확인: 조준 거리 %.2f / 공격 거리 %.1f / 적중 %d/%d / 최고 콤보 %d",
+                        FabricGameInfo.INSTANCE.aimDistance(6.0, false), FabricGameInfo.INSTANCE.attackRange(),
+                        OptiCore.PVP.landed(), OptiCore.PVP.attempts(), OptiCore.PVP.bestCombo()));
                 shot(mc, "pvp");
+                // 조준을 살짝 아래(발 쪽)로 내려도 리치가 실제 조준점 기준으로 나오는지
+                mc.player.setPitch(35f);
+                log(String.format(java.util.Locale.ROOT, "리치 확인: 발 쪽 조준 거리 %.2f", FabricGameInfo.INSTANCE.aimDistance(6.0, false)));
+                mc.player.setPitch(0f);
                 // 퍼스펙티브: 카메라만 돌아가고 몸 방향은 그대로여야 한다
                 float bodyYaw = mc.player.getYaw();
                 mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
@@ -255,6 +268,15 @@ final class DevAutoTest {
                 mc.options.setPerspective(Perspective.FIRST_PERSON);
                 if (pvpTarget != null) pvpTarget.discard();
                 shot(mc, "pvp2");
+                if (Boolean.getBoolean("opticlient.quick")) { // 새 기능만 빠르게 확인
+                    cmd(mc, "gamemode survival");
+                    cmd(mc, "item replace entity @s armor.head with diamond_helmet{Damage:350}");
+                    cmd(mc, "damage @s 18 minecraft:generic");
+                    cmd(mc, "summon zombie ~ ~ ~4.5 {NoAI:1b,PersistenceRequired:1b}");
+                    wait = 30;
+                    state = 50;
+                    return;
+                }
                 // FPS 는 기본 설정으로 잰다 (확인용으로 켠 것들은 끈다)
                 for (String id : new String[]{"compassbar", "hunger", "memory", "server"}) {
                     HudConfig.ModuleState s = OptiCore.config.modules.get(id);
@@ -314,6 +336,31 @@ final class DevAutoTest {
                     wait = 60;
                     state = 10;
                 }
+            }
+            case 50 -> {
+                log(String.format(java.util.Locale.ROOT, "야생 확인: 체력 %.1f / 시간 %d / 블록 빛 %d / 차원 %s / 4.5칸 좀비 조준 거리 %.2f",
+                        mc.player.getHealth(), FabricGameInfo.INSTANCE.worldTime(), FabricGameInfo.INSTANCE.blockLight(),
+                        FabricGameInfo.INSTANCE.dimension(), FabricGameInfo.INSTANCE.aimDistance(6.0, false)));
+                shot(mc, "warnings");
+                cmd(mc, "kill @s");
+                wait = 40;
+                state = 51;
+            }
+            case 51 -> {
+                log("사망 확인: 기록 " + OptiCore.PVP.hasDeath() + " / 데스 " + OptiCore.PVP.deaths()
+                        + String.format(java.util.Locale.ROOT, " / 위치 %.1f %.1f %.1f", OptiCore.PVP.deathX(), OptiCore.PVP.deathY(), OptiCore.PVP.deathZ()));
+                if (mc.player != null) mc.player.requestRespawn();
+                wait = 40;
+                state = 52;
+            }
+            case 52 -> {
+                mc.setScreen(null);
+                shot(mc, "death");
+                OptiCore.config.reachAssist = false;
+                OptiCore.config.crosshair = false;
+                log("완료");
+                mc.scheduleStop();
+                state = 99;
             }
             case 10 -> {
                 shot(mc, "night");

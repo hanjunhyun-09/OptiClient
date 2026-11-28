@@ -16,6 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LightLayer;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -190,7 +191,8 @@ final class MojGameInfo implements GameInfo {
         Minecraft mc = mc();
         if (mc.level == null) return false;
         Entity e = mc.level.getEntity(id);
-        if (!(e instanceof LivingEntity le) || !le.isAlive()) return false;
+        if (!(e instanceof LivingEntity le) || le.isRemoved()) return false;
+        out.alive = le.isAlive();
         out.name = le.getName().getString();
         out.health = le.getHealth();
         out.maxHealth = le.getMaxHealth();
@@ -243,5 +245,32 @@ final class MojGameInfo implements GameInfo {
     @Override
     public float attackCooldown() {
         return mc().player.getAttackStrengthScale(0f);
+    }
+
+
+    @Override
+    public double attackRange() {
+        return mc().player.entityInteractionRange();
+    }
+
+    /** 월드 시간 읽기 (26.x 는 시계 API 로 바뀌어서 버전마다 넣어 준다) */
+    static java.util.function.ToLongFunction<net.minecraft.client.multiplayer.ClientLevel> dayTime;
+
+    @Override
+    public long worldTime() {
+        Minecraft mc = mc();
+        return mc.level == null || dayTime == null ? -1 : dayTime.applyAsLong(mc.level);
+    }
+
+    @Override
+    public int blockLight() {
+        Minecraft mc = mc();
+        return mc.level == null ? -1 : mc.level.getBrightness(LightLayer.BLOCK, mc.player.blockPosition());
+    }
+
+    @Override
+    public String dimension() {
+        Minecraft mc = mc();
+        return mc.level == null ? null : mc.level.dimension().identifier().getPath();
     }
 }

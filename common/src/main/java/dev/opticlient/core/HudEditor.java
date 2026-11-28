@@ -17,7 +17,7 @@ public final class HudEditor {
     private static final int TAB_EDIT = 1;
     private static final int TAB_SETTINGS = 2;
     private static final String[] TAB_NAMES = {"모드 메뉴", "HUD 편집", "설정"};
-    private static final String[] CATEGORIES = {"전체", "HUD", "PvP", "성능", "편의"};
+    private static final String[] CATEGORIES = {"전체", "HUD", "PvP", "야생", "성능", "편의"};
 
     private static final int BAR_H = 20;
     private static final int CHIP_H = 14;
@@ -151,6 +151,10 @@ public final class HudEditor {
             public boolean get() { return OptiCore.config.crosshair; }
             public void set(boolean v) { OptiCore.config.crosshair = v; }
         }, TAB_SETTINGS));
+        cards.add(new Card("hitmarker", "히트 마커", "PvP", "공격이 서버에 들어간 순간 X 표시", Icons.HIT, new Flag() {
+            public boolean get() { return OptiCore.config.hitMarker; }
+            public void set(boolean v) { OptiCore.config.hitMarker = v; }
+        }, TAB_SETTINGS));
         cards.add(new Card("nohurtcam", "흔들림 끄기", "PvP", "맞아도 화면이 흔들리지 않음", Icons.SHAKE, new Flag() {
             public boolean get() { return OptiCore.config.noHurtCam; }
             public void set(boolean v) { OptiCore.config.noHurtCam = v; }
@@ -165,7 +169,7 @@ public final class HudEditor {
                 public void set(boolean v) { OptiCore.config.noGlint = v; }
             }, TAB_SETTINGS));
         }
-        cards.add(new Card("reachassist", "리치 도우미", "PvP", "조준한 플레이어가 3칸 안이면 크로스헤어 초록", Icons.TARGET, new Flag() {
+        cards.add(new Card("reachassist", "리치 도우미", "PvP", "조준한 플레이어: 안전 거리면 초록, 3칸 끝자락이면 노랑", Icons.TARGET, new Flag() {
             public boolean get() { return OptiCore.config.reachAssist; }
             public void set(boolean v) { OptiCore.config.reachAssist = v; }
         }, TAB_SETTINGS));
@@ -212,6 +216,11 @@ public final class HudEditor {
             public void set(boolean v) { OptiCore.config.customTitle = v; }
         }));
         rows.add(rowBoostDistance());
+        rows.add(rowReachSafe());
+        rows.add(new Row("PvP 기록 초기화") {
+            int labelColor() { return 0xFFFF7A7A; }
+            void run() { OptiCore.PVP.resetStats(); }
+        });
         rows.add(new Row("HUD 위치 초기화") {
             int labelColor() { return 0xFFFF7A7A; }
             void run() { OptiCore.resetPositions(); }
@@ -296,6 +305,7 @@ public final class HudEditor {
         }
         if (card.id.equals("freelook")) detailRows.add(rowFreelookKey());
         if (card.id.equals("reachassist")) {
+            detailRows.add(rowReachSafe());
             // 리치 도우미는 OptiClient 크로스헤어 색을 바꾸므로 모양·평소 색·크기를 여기서도
             detailRows.add(rowCrossStyle());
             detailRows.add(rowCrossColor());
@@ -349,6 +359,16 @@ public final class HudEditor {
         return new Row("크로스헤어 크기") {
             String value() { return Crosshair.SIZES[Math.max(0, Math.min(2, OptiCore.config.crosshairSize))]; }
             void run() { OptiCore.config.crosshairSize = (OptiCore.config.crosshairSize + 1) % Crosshair.SIZES.length; }
+        };
+    }
+
+    private static Row rowReachSafe() {
+        return new Row("리치 안전 거리 (초록)") {
+            String value() { return String.format(Locale.ROOT, "%.1f칸", OptiCore.config.reachSafe); }
+            void run() {
+                double v = Math.round(OptiCore.config.reachSafe * 10) / 10.0;
+                OptiCore.config.reachSafe = v >= 3.0 - 1e-6 ? 2.5 : Math.round((v + 0.1) * 10) / 10.0;
+            }
         };
     }
 

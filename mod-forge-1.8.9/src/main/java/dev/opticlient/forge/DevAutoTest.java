@@ -196,6 +196,19 @@ public final class DevAutoTest {
             case 6:
                 shot(mc, "edit");
                 mc.displayGuiScreen(null);
+                if (Boolean.getBoolean("opticlient.quick")) { // 리치·새 기능만 빠르게 확인
+                    cmd(mc, "tp @p ~ ~ ~ 0 0");
+                    cmd(mc, "summon Zombie ~ ~ ~2.6 {NoAI:1b,PersistenceRequired:1b}");
+                    OptiCore.config.reachAssist = true;
+                    dev.opticlient.core.PvpAids.anyEntityForTest = true;
+                    for (String id : new String[]{"pvpstats", "worldinfo"}) {
+                        HudConfig.ModuleState st = OptiCore.config.modules.get(id);
+                        if (st != null) st.enabled = true;
+                    }
+                    wait = 30;
+                    state = 60;
+                    break;
+                }
                 OptiCore.config.pvpBoost = false;
                 pvpScene(mc);
                 wait = 200; // 청크가 다 만들어질 때까지 기다린 뒤 측정
@@ -292,6 +305,28 @@ public final class DevAutoTest {
                 wait = 40;
                 break;
             }
+            case 60: {
+                net.minecraft.entity.Entity z = null;
+                for (Object o : mc.theWorld.loadedEntityList) {
+                    if (o instanceof net.minecraft.entity.monster.EntityZombie) z = (net.minecraft.entity.Entity) o;
+                }
+                log(String.format(java.util.Locale.ROOT, "리치 확인: 조준 거리 %.2f / 공격 거리 %.1f / 시간 %d / 빛 %d / 차원 %s",
+                        ForgeGameInfo.INSTANCE.aimDistance(6.0, false), ForgeGameInfo.INSTANCE.attackRange(), ForgeGameInfo.INSTANCE.worldTime(),
+                        ForgeGameInfo.INSTANCE.blockLight(), ForgeGameInfo.INSTANCE.dimension()));
+                if (z != null) mc.playerController.attackEntity(mc.thePlayer, z);
+                wait = 6;
+                state = 61;
+                break;
+            }
+            case 61:
+                log(String.format(java.util.Locale.ROOT, "리치 확인: 맞힌 리치 %.2f / 적중 %d/%d / 콤보 %d",
+                        OptiCore.PVP.reach(), OptiCore.PVP.landed(), OptiCore.PVP.attempts(), OptiCore.PVP.combo()));
+                shot(mc, "pvp");
+                OptiCore.config.reachAssist = false;
+                log("완료");
+                mc.shutdown();
+                state = 99;
+                break;
             case 9:
                 shot(mc, "night");
                 OptiCore.config.fullbright = true;

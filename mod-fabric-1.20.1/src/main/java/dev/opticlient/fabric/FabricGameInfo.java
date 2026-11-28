@@ -15,6 +15,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.registry.Registries;
 import net.minecraft.item.ItemStack;
+import net.minecraft.world.LightType;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -188,7 +189,8 @@ final class FabricGameInfo implements GameInfo {
         MinecraftClient mc = mc();
         if (mc.world == null) return false;
         Entity e = mc.world.getEntityById(id);
-        if (!(e instanceof LivingEntity le) || !le.isAlive()) return false;
+        if (!(e instanceof LivingEntity le) || le.isRemoved()) return false;
+        out.alive = le.isAlive();
         out.name = le.getName().getString();
         out.health = le.getHealth();
         out.maxHealth = le.getMaxHealth();
@@ -241,5 +243,29 @@ final class FabricGameInfo implements GameInfo {
     @Override
     public float attackCooldown() {
         return mc().player.getAttackCooldownProgress(0f);
+    }
+
+
+    @Override
+    public double attackRange() {
+        return mc().interactionManager != null && mc().interactionManager.hasExtendedReach() ? 6.0 : 3.0;
+    }
+
+    @Override
+    public long worldTime() {
+        MinecraftClient mc = mc();
+        return mc.world == null ? -1 : mc.world.getTimeOfDay();
+    }
+
+    @Override
+    public int blockLight() {
+        MinecraftClient mc = mc();
+        return mc.world == null ? -1 : mc.world.getLightLevel(LightType.BLOCK, mc.player.getBlockPos());
+    }
+
+    @Override
+    public String dimension() {
+        MinecraftClient mc = mc();
+        return mc.world == null ? null : mc.world.getRegistryKey().getValue().getPath();
     }
 }

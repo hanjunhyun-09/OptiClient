@@ -22,6 +22,7 @@ loom {
             client()
             name = 'OptiClient AutoTest'
             vmArg '-Dopticlient.autotest=true'
+            if (project.hasProperty('quick')) vmArg '-Dopticlient.quick=true' // 새 기능만 빠르게 확인
             programArgs '--width', '1920', '--height', '1080'
             runDir 'run-autotest'
         }

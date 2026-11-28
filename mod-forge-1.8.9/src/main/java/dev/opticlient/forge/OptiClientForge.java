@@ -1,7 +1,6 @@
 package dev.opticlient.forge;
 
 import dev.opticlient.core.OptiCore;
-import dev.opticlient.core.PvpTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.renderer.GlStateManager;
@@ -111,15 +110,16 @@ public class OptiClientForge {
         if (e.type == RenderGameOverlayEvent.ElementType.CROSSHAIRS && OptiCore.customCrosshair()) e.setCanceled(true);
     }
 
-    /** 리치·콤보: 공격하는 순간 상대와 거리를 기록 */
+    /** 리치·콤보: 공격하는 순간 조준선이 상대에 닿은 거리를 기록 */
     @SubscribeEvent
     public void onAttack(AttackEntityEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
         if (e.entityPlayer != mc.thePlayer || e.target == null) return;
         Vec3 eye = mc.thePlayer.getPositionEyes(1f);
         AxisAlignedBB b = e.target.getEntityBoundingBox();
-        OptiCore.PVP.onAttack(e.target.getEntityId(),
-                PvpTracker.reach(eye.xCoord, eye.yCoord, eye.zCoord, b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ));
+        Vec3 l = mc.thePlayer.getLook(1f);
+        OptiCore.PVP.onAttack(e.target.getEntityId(), eye.xCoord, eye.yCoord, eye.zCoord, l.xCoord, l.yCoord, l.zCoord,
+                b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ);
     }
 
     private static Method fireMethod;

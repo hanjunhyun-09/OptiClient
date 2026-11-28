@@ -15,11 +15,20 @@ public final class Crosshair {
     private Crosshair() {
     }
 
-    /** 리치 도우미: 다른 플레이어가 3칸 안에 조준되면 */
-    public static final int IN_REACH = 0xFF55FF55;
+    static final int GREEN = 0xFF55FF55;
+    static final int YELLOW = 0xFFFFD84A;
+    static final int RED = 0xFFFF4D4D;
+
+    /** 초록으로 보여 줄 거리: 서버 지연·판정 여유를 감안해 공격 거리보다 조금 짧게 (크리에이티브처럼 길면 거기에 맞춤) */
+    static double safeDistance(double range) {
+        return range > 3.5 ? range - 0.2 : Math.min(OptiCore.config.reachSafe, range);
+    }
 
     static int color() {
-        if (OptiCore.config.reachAssist && PvpAids.inReach()) return IN_REACH;
+        if (OptiCore.config.reachAssist) {
+            int rc = PvpAids.reachColor();
+            if (rc != 0) return rc;
+        }
         switch (OptiCore.config.crosshairColor) {
             case 1: return Theme.accent();
             case 2: return 0xFF55FF55;
@@ -61,6 +70,21 @@ public final class Crosshair {
             int y = cy + gap + len + 4;
             r.fill(cx - w / 2 - 1, y - 1, cx + w / 2 + 1, y + 2, OUTLINE);
             r.fill(cx - w / 2, y, cx - w / 2 + Math.round(w * Math.max(0f, cd)), y + 1, col);
+        }
+    }
+
+    /** 공격이 들어간 순간 크로스헤어 주변에 X 표시 (0.25초 동안 흐려짐) */
+    static void hitMarker(HudRenderer r, int sw, int sh) {
+        long t = OptiCore.PVP.sinceHit();
+        if (t > 250) return;
+        int a = (int) (255 * (1 - t / 250.0));
+        int col = (a << 24) | 0xFFFFFF;
+        int cx = sw / 2, cy = sh / 2;
+        for (int i = 4; i <= 7; i++) {
+            r.fill(cx - i, cy - i, cx - i + 1, cy - i + 1, col);
+            r.fill(cx + i, cy - i, cx + i + 1, cy - i + 1, col);
+            r.fill(cx - i, cy + i, cx - i + 1, cy + i + 1, col);
+            r.fill(cx + i, cy + i, cx + i + 1, cy + i + 1, col);
         }
     }
 

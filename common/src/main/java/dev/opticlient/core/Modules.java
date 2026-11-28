@@ -38,6 +38,9 @@ public final class Modules {
         list.add(new Server());
         list.add(new Inventory());
         list.add(new Aim());
+        list.add(new PvpStats());
+        list.add(new DeathPos());
+        list.add(new WorldInfo());
         return list;
     }
 
@@ -354,17 +357,36 @@ public final class Modules {
     // PvP 모듈
     // =====================================================================
 
-    /** 마지막으로 맞힌 거리 */
+    /**
+     * 마지막으로 맞힌 거리 (눈 → 조준선이 상대 충돌 상자에 닿은 점).
+     * 초록 = 안전 거리 안, 노랑 = 공격 거리 끝자락, 빨강 = 공격 거리 밖.
+     * 서버가 받아 주지 않은 공격이 있으면 그 거리를 "빗나감"으로 함께 보여 준다.
+     */
     static final class Reach extends Module.TextModule {
+        private int hitColor;
+
         Reach() {
             super("reach", "리치", true, AUTO, AUTO);
-            meta("PvP", "마지막으로 맞힌 거리 (블록)", Icons.TARGET);
+            meta("PvP", "맞힌 거리 · 안 들어간 공격 거리", Icons.TARGET);
         }
 
         @Override
         protected List<String> lines(GameInfo g) {
             double d = OptiCore.PVP.reach();
-            return Collections.singletonList("리치: " + (d < 0 ? "-" : String.format(Locale.ROOT, "%.2f", d)));
+            double range = g.attackRange();
+            hitColor = d < 0 ? 0 : d <= Crosshair.safeDistance(range) ? Crosshair.GREEN
+                    : d <= range ? Crosshair.YELLOW : Crosshair.RED;
+            List<String> out = new ArrayList<String>(2);
+            out.add("리치: " + (d < 0 ? "-" : String.format(Locale.ROOT, "%.2f", d)));
+            double miss = OptiCore.PVP.missReach();
+            if (miss >= 0) out.add("빗나감: " + String.format(Locale.ROOT, "%.2f", miss));
+            return out;
+        }
+
+        @Override
+        protected int valueColor(String line, HudConfig cfg) {
+            if (line.startsWith("빗나감")) return Crosshair.RED;
+            return hitColor == 0 ? cfg.textColor : hitColor;
         }
     }
 
@@ -533,6 +555,109 @@ public final class Modules {
         }
     }
 
+    /** 이번 게임에서의 킬·데스·최고 콤보·적중률 */
+    static final class PvpStats extends Module.TextModule {
+        PvpStats() {
+            super("pvpstats", "PvP 기록", false, AUTO, AUTO);
+            meta("PvP", "킬·데스·최고 콤보·적중률", Icons.CHART);
+        }
+
+        @Override
+        protected List<String> lines(GameInfo g) {
+            PvpTracker p = OptiCore.PVP;
+            List<String> out = new ArrayList<String>(3);
+            String kd = p.deaths() == 0 ? String.valueOf(p.kills()) : String.format(Locale.ROOT, "%.2f", p.kills() / (double) p.deaths());
+            out.add("킬/데스: " + p.kills() + " / " + p.deaths() + " (" + kd + ")");
+            out.add("최고 콤보: " + p.bestCombo());
+            int a = p.attempts();
+            out.add("적중률: " + (a == 0 ? "-" : p.landed() + "/" + a + " (" + Math.round(p.landed() * 100.0 / a) + "%)"));
+            return out;
+        }
+
+        @Override
+        protected List<String> preview() {
+            return Arrays.asList("킬/데스: 5 / 2 (2.50)", "최고 콤보: 7", "적중률: 41/52 (79%)");
+        }
+    }
+
+    static String dimName(String d) {
+        if (d == null) return "?";
+        if (d.equals("overworld")) return "오버월드";
+        if (d.equals("the_nether")) return "네더";
+        if (d.equals("the_end")) return "엔드";
+        return d;
+    }
+
+    /** 마지막으로 죽은 위치와 남은 거리 */
+    static final class DeathPos extends Module.TextModule {
+        DeathPos() {
+            super("deathpos", "사망 위치", true, AUTO, AUTO);
+            meta("야생", "마지막으로 죽은 좌표와 거리", Icons.SKULL);
+        }
+
+        @Override
+        protected List<String> lines(GameInfo g) {
+            PvpTracker p = OptiCore.PVP;
+            if (!p.hasDeath()) return Collections.emptyList();
+            List<String> out = new ArrayList<String>(2);
+            out.add(String.format(Locale.ROOT, "사망: %d, %d, %d", (int) Math.floor(p.deathX()), (int) Math.floor(p.deathY()), (int) Math.floor(p.deathZ())));
+            String here = g.dimension();
+            if (here != null && here.equals(p.deathDim())) {
+                double dx = g.x() - p.deathX(), dz = g.z() - p.deathZ();
+                out.add("거리: " + Math.round(Math.sqrt(dx * dx + dz * dz)) + "m");
+            } else {
+                out.add("차원: " + dimName(p.deathDim()));
+            }
+            return out;
+        }
+
+        @Override
+        protected List<String> preview() {
+            return Arrays.asList("사망: 120, 64, -30", "거리: 52m");
+        }
+    }
+
+    /** 월드 일차·시각·발밑 블록 빛 */
+    static final class WorldInfo extends Module.TextModule {
+        private int lightColor = Theme.WHITE;
+
+        WorldInfo() {
+            super("worldinfo", "야생 정보", false, AUTO, AUTO);
+            meta("야생", "일차·시각·몹 생성 빛", Icons.MOON);
+        }
+
+        @Override
+        protected List<String> lines(GameInfo g) {
+            List<String> out = new ArrayList<String>(2);
+            long t = g.worldTime();
+            if (t >= 0) {
+                long day = t / 24000 + 1;
+                long inDay = t % 24000;
+                int hour = (int) ((inDay / 1000 + 6) % 24);
+                int min = (int) (inDay % 1000 * 60 / 1000);
+                boolean night = inDay >= 13000 && inDay < 23000;
+                out.add(String.format(Locale.ROOT, "%d일차: %s %d:%02d", day, night ? "밤" : "낮", hour, min));
+            }
+            int light = g.blockLight();
+            if (light >= 0) {
+                boolean spawn = light <= g.mobSpawnLight();
+                lightColor = spawn ? Crosshair.RED : Crosshair.GREEN;
+                out.add("블록 빛: " + light + (spawn ? " (몹 생성 가능)" : " (안전)"));
+            }
+            return out;
+        }
+
+        @Override
+        protected int valueColor(String line, HudConfig cfg) {
+            return line.startsWith("블록 빛") ? lightColor : cfg.textColor;
+        }
+
+        @Override
+        protected List<String> preview() {
+            return Arrays.asList("12일차: 낮 10:30", "블록 빛: 7 (안전)");
+        }
+    }
+
     /** 자바 메모리 사용량 */
     static final class Memory extends Module.TextModule {
         Memory() {
@@ -627,7 +752,8 @@ public final class Modules {
 
         @Override
         protected int valueColor(String line, HudConfig cfg) {
-            return PvpAids.inReach() ? Crosshair.IN_REACH : cfg.textColor;
+            int c = PvpAids.reachColor();
+            return c != 0 ? c : cfg.textColor;
         }
     }
 }

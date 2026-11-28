@@ -18,6 +18,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.BlockPos;
+import net.minecraft.world.EnumSkyBlock;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -193,7 +194,7 @@ final class ForgeGameInfo implements GameInfo {
         Entity e = mc.theWorld.getEntityByID(id);
         if (!(e instanceof EntityLivingBase) || e.isDead) return false;
         EntityLivingBase le = (EntityLivingBase) e;
-        if (le.getHealth() <= 0) return false;
+        out.alive = le.getHealth() > 0;
         out.name = le.getName();
         out.health = le.getHealth();
         out.maxHealth = le.getMaxHealth();
@@ -248,5 +249,35 @@ final class ForgeGameInfo implements GameInfo {
     @Override
     public boolean firstPerson() {
         return mc().gameSettings.thirdPersonView == 0;
+    }
+
+
+    @Override
+    public double attackRange() {
+        Minecraft mc = mc();
+        return mc.playerController != null && mc.playerController.extendedReach() ? 6.0 : 3.0;
+    }
+
+    @Override
+    public long worldTime() {
+        Minecraft mc = mc();
+        return mc.theWorld == null ? -1 : mc.theWorld.getWorldTime();
+    }
+
+    @Override
+    public int blockLight() {
+        Minecraft mc = mc();
+        return mc.theWorld == null ? -1 : mc.theWorld.getLightFor(EnumSkyBlock.BLOCK, new BlockPos(mc.thePlayer));
+    }
+
+    @Override
+    public int mobSpawnLight() {
+        return 7;
+    }
+
+    @Override
+    public String dimension() {
+        int d = mc().thePlayer.dimension;
+        return d == -1 ? "the_nether" : d == 1 ? "the_end" : "overworld";
     }
 }

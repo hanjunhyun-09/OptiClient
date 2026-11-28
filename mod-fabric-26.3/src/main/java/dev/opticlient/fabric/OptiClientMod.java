@@ -30,6 +30,7 @@ public final class OptiClientMod implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        MojGameInfo.dayTime = lv -> lv.getOverworldClockTime();
         OptiCore.init(FabricLoader.getInstance().getConfigDir().toFile());
         OptiCore.perf = new MojPerfBoost();
 

@@ -6,7 +6,8 @@ import java.util.Locale;
 
 /**
  * 화면에 그리는 PvP 보조 표시 (모두 "보여 주기" 만 하고 공격·움직임에는 손대지 않는다).
- * - 리치 도우미: 조준한 다른 플레이어가 공격 가능 거리(3칸) 안이면 크로스헤어가 초록 (Crosshair.color)
+ * - 리치 도우미: 조준한 다른 플레이어가 안전 거리(기본 2.8칸) 안이면 크로스헤어가 초록,
+ *   거기서 공격 가능 거리(3칸)까지는 노랑 (핑·서버 판정에 따라 안 들어갈 수 있는 끝자락) (Crosshair.color)
  * - 낮은 체력 경고: 화면 가장자리가 빨갛게 깜빡임
  * - 갑옷 경고: 내구도가 거의 다 된 갑옷 이름을 크로스헤어 위에 표시
  */
@@ -40,6 +41,12 @@ public final class PvpAids {
     /** 조준한 플레이어가 칠 수 있는 거리 안인지 */
     public static boolean inReach() {
         return aim >= 0 && aim <= REACH;
+    }
+
+    /** 리치 도우미 색: 안전 거리 안 초록, 3칸 끝자락 노랑, 그 밖이거나 조준한 플레이어가 없으면 0 */
+    static int reachColor() {
+        if (!inReach()) return 0;
+        return aim <= Crosshair.safeDistance(REACH) ? Crosshair.GREEN : Crosshair.YELLOW;
     }
 
     static void render(HudRenderer r, GameInfo g, int sw, int sh) {

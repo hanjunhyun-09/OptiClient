@@ -27,6 +27,8 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
     // 실제 설치 환경처럼 최적화 모드를 넣고 FPS 를 잰다 (runAutotest 전용)
+    // -Pquick: 기능 확인만 할 때는 최적화 모드 없이 (개발 환경에서 의존 라이브러리가 빠지는 모드가 있음)
+    if (!project.hasProperty('quick')) {
     modLocalRuntime 'maven.modrinth:sodium:mc1.20.1-0.5.13-fabric'
     modLocalRuntime 'maven.modrinth:lithium:mc1.20.1-0.11.4-fabric'
     modLocalRuntime 'maven.modrinth:ferrite-core:6.0.1'
@@ -35,6 +37,7 @@ dependencies {
     modLocalRuntime 'maven.modrinth:moreculling:MI90wAbW'
     modLocalRuntime 'maven.modrinth:cloth-config:2xQdCMyG'
     modLocalRuntime 'maven.modrinth:badoptimizations:DIugITgU'
+    }
 }
 
 processResources {
@@ -60,6 +63,7 @@ loom {
             client()
             name = 'OptiClient AutoTest'
             vmArg '-Dopticlient.autotest=true'
+            if (project.hasProperty('quick')) vmArg '-Dopticlient.quick=true' // 새 기능만 빠르게 확인
             programArgs '--width', '1920', '--height', '1080'
             runDir 'run-autotest'
         }
