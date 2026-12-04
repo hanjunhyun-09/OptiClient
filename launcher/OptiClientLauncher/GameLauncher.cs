@@ -392,12 +392,25 @@ public sealed class GameLauncher
         // 실행 로그 (토큰은 가린다)
         var logDir = Path.Combine(Paths.Root, "logs");
         Directory.CreateDirectory(logDir);
-        var logFile = Path.Combine(logDir, $"{p.Id}-latest.log");
         var masked = string.Join(" ", args.Select(a => a == account.AccessToken && !account.IsOffline ? "******" : a));
-        await File.WriteAllTextAsync(logFile, $"# {DateTime.Now}\n# {java} {masked}\n\n", ct);
+        // 같은 프로필 게임이 이미 켜져 있으면 그 로그 파일은 쓰는 중이라 -2, -3 … 으로 따로 쓴다
+        StreamWriter? writer = null;
+        var logFile = "";
+        for (var n = 1; writer == null; n++)
+        {
+            logFile = Path.Combine(logDir, n == 1 ? $"{p.Id}-latest.log" : $"{p.Id}-latest-{n}.log");
+            try
+            {
+                writer = new StreamWriter(new FileStream(logFile, FileMode.Create, FileAccess.Write, FileShare.Read)) { AutoFlush = true };
+            }
+            catch (IOException) when (n < 10)
+            {
+                // 다음 이름으로
+            }
+        }
+        await writer.WriteAsync($"# {DateTime.Now}\n# {java} {masked}\n\n");
 
         var proc = Process.Start(psi) ?? throw new InvalidOperationException("게임을 시작하지 못했습니다.");
-        var writer = new StreamWriter(logFile, append: true) { AutoFlush = true };
         int shown = 0;
         void OnLine(string? line)
         {

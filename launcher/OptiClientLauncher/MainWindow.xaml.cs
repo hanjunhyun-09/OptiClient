@@ -104,9 +104,9 @@ public partial class MainWindow : Window
                 $"새 버전 {r.Tag} 이 나왔어요. (지금 {Updater.CurrentLabel})\n\n{notes}\n\n지금 업데이트할까요? 런처가 잠깐 꺼졌다 다시 켜져요.",
                 "OptiClient 업데이트", MessageBoxButton.YesNo, MessageBoxImage.Information);
             if (ask != MessageBoxResult.Yes) return;
-            if (_game is { HasExited: false })
+            if (RunningGames > 0)
             {
-                MessageBox.Show(this, "게임이 켜져 있어요. 게임을 끈 뒤 설정 탭에서 '업데이트 확인'을 눌러 주세요.", "OptiClient 업데이트");
+                MessageBox.Show(this, "게임이 켜져 있어요. 게임을 모두 끈 뒤 설정 탭에서 '업데이트 확인'을 눌러 주세요.", "OptiClient 업데이트");
                 return;
             }
             SetBusy(true, "업데이트 중...");
@@ -354,9 +354,9 @@ public partial class MainWindow : Window
 
     private void ImportFrom_Click(object sender, RoutedEventArgs e)
     {
-        if (_game is { HasExited: false })
+        if (RunningGames > 0)
         {
-            ShowToast("게임을 끈 뒤에 가져와 주세요.");
+            ShowToast("게임을 모두 끈 뒤에 가져와 주세요.");
             return;
         }
         var win = new ImportWindow(Current, Log) { Owner = this };
@@ -688,17 +688,33 @@ public partial class MainWindow : Window
 
     // ---------------- 실행 ----------------
 
-    private System.Diagnostics.Process? _game;
+    /// <summary>이 런처로 켠 게임들 (여러 개를 동시에 켤 수 있다)</summary>
+    private readonly List<System.Diagnostics.Process> _games = new();
 
-    /// <summary>플레이: 설치 → 로그인 → 공식 런처 없이 바로 실행</summary>
+    /// <summary>아직 켜져 있는 게임 수 (꺼진 것은 목록에서 뺀다)</summary>
+    private int RunningGames
+    {
+        get
+        {
+            _games.RemoveAll(g =>
+            {
+                try { return g.HasExited; } catch { return true; }
+            });
+            return _games.Count;
+        }
+    }
+
+    private void ShowRunning()
+    {
+        var n = RunningGames;
+        PlayLabel.Text = "플레이";
+        StatusText.Text = n == 0 ? "게임이 종료됐습니다." : $"게임 {n}개 실행 중 · 플레이를 누르면 하나 더 켜져요";
+    }
+
+    /// <summary>플레이: 설치 → 로그인 → 공식 런처 없이 바로 실행 (이미 켜져 있어도 하나 더 켤 수 있다)</summary>
     private async void Play_Click(object sender, RoutedEventArgs e)
     {
         if (Current == null) return;
-        if (_game is { HasExited: false })
-        {
-            ShowToast("게임이 이미 실행 중이에요.");
-            return;
-        }
         var p = Current;
         if (_settings.Account?.IsOfficial == true)
         {
@@ -718,15 +734,14 @@ public partial class MainWindow : Window
                 Log(msg);
                 StatusText.Text = msg;
             }));
-            _game = await launcher.LaunchAsync(p, versionId, account, CancellationToken.None);
-            ShowToast($"'{p.Name}' 실행! ({account.Name})");
-            StatusText.Text = $"게임 실행 중 · {p.Name} · {account.Name}";
-            PlayLabel.Text = "실행 중";
-            _game.Exited += (_, _) => Dispatcher.Invoke(() =>
-            {
-                PlayLabel.Text = "플레이";
-                StatusText.Text = "게임이 종료됐습니다.";
-            });
+            var game = await launcher.LaunchAsync(p, versionId, account, CancellationToken.None);
+            _games.Add(game);
+            var n = RunningGames;
+            ShowToast(n > 1 ? $"'{p.Name}' 하나 더 실행! (지금 {n}개)" : $"'{p.Name}' 실행! ({account.Name})");
+            if (n > 1 && !account.IsOffline)
+                Log("(안내) 같은 정품 계정으로 같은 서버에 두 번 들어가면 먼저 들어간 쪽이 튕겨요. 싱글플레이나 다른 서버는 괜찮아요.");
+            game.Exited += (_, _) => Dispatcher.Invoke(ShowRunning);
+            ShowRunning();
             Log("게임 안에서: Right Shift = 메뉴, C = 줌, V = 달리기 토글");
         }
         catch (Exception ex)

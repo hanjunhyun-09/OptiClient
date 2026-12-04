@@ -244,13 +244,38 @@ public sealed class Installer
             _log.Report($"(경고) {Paths.BundledHudDir} 에 {p.GameVersion} 용 HUD 모드가 없습니다. build-all.ps1 을 먼저 실행하세요.");
             return;
         }
-        foreach (var old in Directory.GetFiles(p.ModsDir, "opticlient-hud-*"))
-            File.Delete(old);
         var name = Path.GetFileName(src);
-        File.Copy(src, Path.Combine(p.ModsDir, name), true);
+        var dest = Path.Combine(p.ModsDir, name);
         m.FileName = name;
         m.Status = "";
-        _log.Report($"HUD 모드 복사: {name}");
+        // 이미 같은 파일이면 그대로 둔다 (이 프로필로 게임이 켜져 있으면 그 게임이 파일을 쓰고 있어서 바꿀 수 없다)
+        if (File.Exists(dest) && SameFile(src, dest)) return;
+        try
+        {
+            foreach (var old in Directory.GetFiles(p.ModsDir, "opticlient-hud-*"))
+                File.Delete(old);
+            File.Copy(src, dest, true);
+            _log.Report($"HUD 모드 복사: {name}");
+        }
+        catch (IOException)
+        {
+            _log.Report("(안내) 이 프로필로 켠 게임이 HUD 모드를 쓰고 있어 새 HUD 모드는 다음에 넣을게요.");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _log.Report("(안내) 이 프로필로 켠 게임이 HUD 모드를 쓰고 있어 새 HUD 모드는 다음에 넣을게요.");
+        }
+    }
+
+    /// <summary>크기와 내용이 같은 파일인지</summary>
+    private static bool SameFile(string a, string b)
+    {
+        var fa = new FileInfo(a);
+        var fb = new FileInfo(b);
+        if (fa.Length != fb.Length) return false;
+        using var sa = File.Open(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var sb = File.Open(b, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        return System.Security.Cryptography.SHA256.HashData(sa).AsSpan().SequenceEqual(System.Security.Cryptography.SHA256.HashData(sb));
     }
 
     private static bool ModFileExists(Profile p, string fileName) =>
