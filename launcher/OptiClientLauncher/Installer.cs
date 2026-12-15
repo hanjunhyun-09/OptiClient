@@ -358,6 +358,29 @@ public sealed class Installer
         return n;
     }
 
+    /// <summary>스토어(Xbox 앱) 공식 런처를 패키지 안에서 직접 실행. 성공하면 true</summary>
+    private static bool StartStoreLauncherDirect()
+    {
+        try
+        {
+            const string ps = "$p = Get-AppxPackage -Name Microsoft.4297127D64EC6 | Select-Object -First 1; " +
+                              "if (-not $p) { exit 2 }; " +
+                              "Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId Minecraft -Command (Join-Path $p.InstallLocation 'Minecraft.exe'); exit 0";
+            using var proc = Process.Start(new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"" + ps + "\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            });
+            if (proc == null) return false;
+            if (!proc.WaitForExit(20000)) return false;
+            return proc.ExitCode == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     /// <summary>공식 런처의 자바(런타임)로 돌고 있는 게임이 있는지 (있으면 런처를 건드리지 않는다)</summary>
     private static bool IsOfficialJavaRunning()
     {
@@ -381,6 +404,10 @@ public sealed class Installer
 
     public static bool StartOfficialLauncher()
     {
+        // 공식 런처로 켠 게임이 이미 있으면, 스토어 앱의 시작 도우미(gamelaunchhelper)가 런처를 새로 띄우지 않는다.
+        // 그때는 패키지 안에서 런처(Minecraft.exe)를 바로 실행해야 다른 버전을 하나 더 켤 수 있다.
+        if (IsOfficialJavaRunning() && StartStoreLauncherDirect()) return true;
+
         var pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
         var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         string[] exes =

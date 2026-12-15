@@ -158,7 +158,11 @@
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
+                                        <Button Grid.Column="2" Content="▶" Width="28" Height="28" Padding="0" Margin="6,0,0,0" FontSize="11"
+                                                VerticalAlignment="Center" Click="ProfilePlay_Click"
+                                                ToolTip="이 버전 바로 실행 (켜져 있는 게임은 그대로, 여러 버전을 동시에 켤 수 있어요)"/>
                                         <Border Width="40" Height="40" CornerRadius="11" Margin="0,0,12,0"
                                                 Background="{Binding GameVersion, Converter={StaticResource VersionBrush}, ConverterParameter=soft}"
                                                 BorderBrush="{Binding GameVersion, Converter={StaticResource VersionBrush}}" BorderThickness="1.5">

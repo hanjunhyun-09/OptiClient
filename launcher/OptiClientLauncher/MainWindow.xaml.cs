@@ -579,15 +579,25 @@ public partial class MainWindow : Window
 
         if (forOfficialLauncher && Installer.IsOfficialLauncherRunning())
         {
-            // 켜진 런처는 프로필 파일을 덮어쓸 수 있어서, 닫았다가 다시 연다 (게임이 켜져 있으면 건드리지 않음)
+            // 켜진 런처는 프로필 파일을 덮어쓸 수 있어서, 닫았다가 다시 연다
             Log("공식 런처가 켜져 있어 설치 구성을 반영하려고 한 번 닫았다가 다시 열어요.");
             StatusText.Text = "공식 런처를 닫는 중...";
             if (!await Task.Run(() => Installer.CloseOfficialLauncher(TimeSpan.FromSeconds(10))))
             {
-                MessageBox.Show(this,
-                    "공식 런처가 닫히지 않았어요.\n공식 런처로 켠 게임이 아직 실행 중이면 게임을 끈 뒤, 공식 런처를 닫고 다시 눌러 주세요.",
-                    "공식 런처 실행 중", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return null;
+                // 이미 켠 게임이 있으면 공식 런처는 숨어서 닫기를 거부한다 → 런처만 종료 (게임은 그대로 켜져 있음을 확인함)
+                // 그래야 다른 버전(또는 같은 버전)을 하나 더 켤 수 있다
+                await Task.Run(() =>
+                {
+                    Installer.KillOfficialLauncher();
+                    for (var i = 0; i < 20 && Installer.IsOfficialLauncherRunning(); i++) Thread.Sleep(250);
+                });
+                if (Installer.IsOfficialLauncherRunning())
+                {
+                    MessageBox.Show(this, "공식 런처가 닫히지 않았어요. 공식 런처를 직접 닫고 다시 눌러 주세요.",
+                        "공식 런처 실행 중", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return null;
+                }
+                Log("켜져 있던 게임은 그대로 두고 공식 런처만 다시 열어요. (여러 버전 동시 실행)");
             }
         }
 
@@ -690,6 +700,15 @@ public partial class MainWindow : Window
 
     /// <summary>이 런처로 켠 게임들 (여러 개를 동시에 켤 수 있다)</summary>
     private readonly List<System.Diagnostics.Process> _games = new();
+
+    /// <summary>프로필 목록의 ▶: 그 프로필을 골라 바로 실행 (켜져 있는 게임은 그대로, 여러 버전 동시에)</summary>
+    private void ProfilePlay_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || (sender as FrameworkElement)?.DataContext is not Profile p) return;
+        e.Handled = true;
+        ProfileList.SelectedItem = p;
+        Play_Click(sender, e);
+    }
 
     /// <summary>아직 켜져 있는 게임 수 (꺼진 것은 목록에서 뺀다)</summary>
     private int RunningGames
