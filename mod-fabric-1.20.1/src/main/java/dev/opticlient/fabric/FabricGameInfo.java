@@ -174,6 +174,16 @@ final class FabricGameInfo implements GameInfo {
         return out;
     }
 
+    @Override
+    public String itemId(Object stack) {
+        return stack instanceof net.minecraft.item.ItemStack s && !s.isEmpty() ? Registries.ITEM.getId(s.getItem()).getPath() : null;
+    }
+
+    @Override
+    public void alertSound(float pitch) {
+        mc().getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.master(net.minecraft.sound.SoundEvents.BLOCK_NOTE_BLOCK_PLING, pitch));
+    }
+
     // ---------------- PvP ----------------
 
     @Override

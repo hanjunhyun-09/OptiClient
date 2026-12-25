@@ -179,6 +179,18 @@ final class ForgeGameInfo implements GameInfo {
         return out;
     }
 
+    @Override
+    public String itemId(Object stack) {
+        if (!(stack instanceof net.minecraft.item.ItemStack) || ((net.minecraft.item.ItemStack) stack).getItem() == null) return null;
+        Object id = net.minecraft.item.Item.itemRegistry.getNameForObject(((net.minecraft.item.ItemStack) stack).getItem());
+        return id instanceof net.minecraft.util.ResourceLocation ? ((net.minecraft.util.ResourceLocation) id).getResourcePath() : null;
+    }
+
+    @Override
+    public void alertSound(float pitch) {
+        mc().getSoundHandler().playSound(net.minecraft.client.audio.PositionedSoundRecord.create(new net.minecraft.util.ResourceLocation("note.pling"), pitch));
+    }
+
     // ---------------- PvP ----------------
 
     @Override

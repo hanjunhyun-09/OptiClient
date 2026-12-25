@@ -348,6 +348,19 @@ final class DevAutoTest {
             case 71 -> {
                 shot(mc, "hud-text");
                 OptiCore.config.modules.get("potions").opts.clear();
+                // 금갑옷 알림: 73% → 37% 로 떨어지는 순간 알림
+                cmd(mc, "item replace entity @s armor.chest with golden_chestplate[damage=30]");
+                wait = 20;
+                state = 72;
+            }
+            case 72 -> {
+                cmd(mc, "item replace entity @s armor.chest with golden_chestplate[damage=70]");
+                wait = 15;
+                state = 73;
+            }
+            case 73 -> {
+                log("금 흉갑 id=" + FabricGameInfo.INSTANCE.itemId(FabricGameInfo.INSTANCE.armor(1)));
+                shot(mc, "gold");
                 state = 12;
             }
             case 12 -> {

@@ -10,6 +10,7 @@ import java.util.Locale;
  *   거기서 공격 가능 거리(3칸)까지는 노랑 (핑·서버 판정에 따라 안 들어갈 수 있는 끝자락) (Crosshair.color)
  * - 낮은 체력 경고: 화면 가장자리가 빨갛게 깜빡임
  * - 갑옷 경고: 내구도가 거의 다 된 갑옷 이름을 크로스헤어 위에 표시
+ * - 금갑옷 알림: 금 갑옷 내구도가 정한 값(기본 50%) 이하가 되는 순간 띵띵띵 소리 + 4초 동안 화면 알림
  */
 public final class PvpAids {
     /** 서바이벌 공격 가능 거리 */
@@ -53,6 +54,51 @@ public final class PvpAids {
         HudConfig c = OptiCore.config;
         if (c.lowHpWarn) lowHp(r, g, sw, sh);
         if (c.armorWarn) armor(r, g, sw, sh);
+        if (c.goldArmorWarn) goldArmor(r, g, sw, sh);
+    }
+
+    private static final boolean[] goldWarned = new boolean[4];
+    private static long goldUntil;
+    private static int dings;
+    private static long nextDing;
+
+    /** 금 갑옷 내구도 알림 (내려가는 순간 한 번만 울림. 새 갑옷으로 바꾸거나 수리하면 다시 울릴 수 있음) */
+    private static void goldArmor(HudRenderer r, GameInfo g, int sw, int sh) {
+        long now = System.currentTimeMillis();
+        int th = OptiCore.config.goldArmorPct;
+        List<String> low = new ArrayList<String>();
+        for (int i = 0; i < 4; i++) {
+            Object it = g.armor(i);
+            String id = it == null ? null : g.itemId(it);
+            int max = it == null ? 0 : g.maxDamage(it);
+            if (id == null || !id.startsWith("golden_") || max <= 0) {
+                goldWarned[i] = false;
+                continue;
+            }
+            int pct = Math.round((max - g.damage(it)) * 100f / max);
+            if (pct > th) {
+                goldWarned[i] = false;
+                continue;
+            }
+            low.add(ARMOR_NAMES[i] + " " + pct + "%");
+            if (!goldWarned[i]) {
+                goldWarned[i] = true;
+                goldUntil = now + 4000;
+                if (OptiCore.config.goldArmorSound) {
+                    dings = 3;
+                    nextDing = now;
+                }
+            }
+        }
+        if (dings > 0 && now >= nextDing) {
+            g.alertSound(dings == 1 ? 2.0f : 1.5f);
+            dings--;
+            nextDing = now + 170;
+        }
+        if (now >= goldUntil || low.isEmpty()) return;
+        boolean on = (System.currentTimeMillis() / 300) % 2 == 0;
+        String s = "금갑옷 내구도 " + th + "% 이하: " + String.join(" · ", low);
+        r.centered(s, sw / 2, sh / 2 - 46, on ? 0xFFFFD700 : 0xFFFF8C1A, true);
     }
 
     /** 화면 가장자리 빨간 테두리 (체력이 낮을수록 진하게, 깜빡임) */

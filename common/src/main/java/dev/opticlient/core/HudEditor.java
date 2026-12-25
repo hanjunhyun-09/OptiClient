@@ -181,6 +181,10 @@ public final class HudEditor {
             public boolean get() { return OptiCore.config.armorWarn; }
             public void set(boolean v) { OptiCore.config.armorWarn = v; }
         }, TAB_SETTINGS));
+        cards.add(new Card("goldarmor", "금갑옷 알림", "PvP", "금 갑옷 내구도가 50% 이하가 되면 소리와 함께 알림", Icons.ARMOR, new Flag() {
+            public boolean get() { return OptiCore.config.goldArmorWarn; }
+            public void set(boolean v) { OptiCore.config.goldArmorWarn = v; }
+        }, TAB_SETTINGS));
         cards.add(new Card("hitboxes", "히트박스", "PvP", "엔티티 충돌 상자 표시", Icons.BOX, new Flag() {
             public boolean get() { return OptiCore.config.hitboxes; }
             public void set(boolean v) { OptiCore.config.hitboxes = v; }
@@ -319,6 +323,19 @@ public final class HudEditor {
                     OptiCore.config.lowHpAt = v >= 10 ? 4 : v + 2;
                 }
             });
+        }
+        if (card.id.equals("goldarmor")) {
+            detailRows.add(new Row("알림 내구도") {
+                String value() { return OptiCore.config.goldArmorPct + "% 이하"; }
+                void run() {
+                    int v = OptiCore.config.goldArmorPct;
+                    OptiCore.config.goldArmorPct = v >= 70 ? 30 : v + 10;
+                }
+            });
+            detailRows.add(toggleRow("알림 소리", new Flag() {
+                public boolean get() { return OptiCore.config.goldArmorSound; }
+                public void set(boolean v) { OptiCore.config.goldArmorSound = v; }
+            }));
         }
         if (card.id.equals("armorwarn")) {
             detailRows.add(new Row("경고 내구도") {

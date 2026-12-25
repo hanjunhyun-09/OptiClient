@@ -579,13 +579,19 @@ public final class Modules {
 
     /** 화면 위 가로 나침반 */
     static final class CompassBar extends Module {
-        private static final String[] LABELS = {"남", "남서", "서", "북서", "북", "북동", "동", "남동"};
+        private static final String[] LABELS_KO = {"남", "남서", "서", "북서", "북", "북동", "동", "남동"};
+        private static final String[] LABELS = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
         private static final int W = 150;
         private static final int H = 14;
 
         CompassBar() {
             super("compassbar", "나침반", false, -5, -5);
-            meta("HUD", "화면 위 가로 나침반", Icons.COMPASS);
+            meta("HUD", "화면 위 가로 나침반 (N · NE · E …)", Icons.COMPASS);
+        }
+
+        @Override
+        public List<Option> options() {
+            return Collections.singletonList(new Option("korean", "한글로 표시 (북 · 북동 …)", false));
         }
 
         @Override
@@ -602,7 +608,7 @@ public final class Modules {
                 int px = Math.round(cx + d);
                 if (Math.abs(d) > half) continue;
                 if (a % 45 == 0) {
-                    String s = LABELS[a / 45];
+                    String s = (opt("korean") ? LABELS_KO : LABELS)[a / 45];
                     boolean main = a % 90 == 0;
                     int col = main ? (a == 180 ? Theme.accent(px, y) : Theme.WHITE) : Theme.MUTED;
                     r.centered(s, px, y + 3, col, cfg.shadow);
@@ -849,7 +855,7 @@ public final class Modules {
             return Arrays.asList(
                     new Option("deg", "각도 표시 (북=0°)", true),
                     new Option("axis", "좌표축 표시 (-X -Z 등)", false),
-                    new Option("korean", "한글로 표시 (북서 등)", false));
+                    new Option("korean", "한글로 표시 (방위: 북서 등)", false));
         }
 
         @Override
@@ -857,7 +863,7 @@ public final class Modules {
             // 마크 yaw: 0=남(+Z), 90=서, 180=북, 270=동 → 나침반 각도(북=0, 동=90)로 바꾼다
             float heading = ((g.yaw() + 180f) % 360f + 360f) % 360f;
             int i = Math.round(heading / 45f) & 7;
-            StringBuilder b = new StringBuilder("방위: ").append(opt("korean") ? KO[i] : EN[i]);
+            StringBuilder b = new StringBuilder(opt("korean") ? "방위: " : "Direction: ").append(opt("korean") ? KO[i] : EN[i]);
             if (opt("deg")) b.append(' ').append(Math.round(heading) % 360).append('°');
             if (opt("axis")) b.append(" (").append(AXIS[i]).append(')');
             return Collections.singletonList(b.toString());
@@ -865,7 +871,7 @@ public final class Modules {
 
         @Override
         protected List<String> preview() {
-            return Collections.singletonList("방위: NW 315°");
+            return Collections.singletonList(opt("korean") ? "방위: 북서 315°" : "Direction: NW 315°");
         }
     }
 

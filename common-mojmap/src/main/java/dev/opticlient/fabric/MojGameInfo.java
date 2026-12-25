@@ -176,6 +176,16 @@ final class MojGameInfo implements GameInfo {
         return out;
     }
 
+    @Override
+    public String itemId(Object stack) {
+        return stack instanceof net.minecraft.world.item.ItemStack s && !s.isEmpty() ? BuiltInRegistries.ITEM.getKey(s.getItem()).getPath() : null;
+    }
+
+    @Override
+    public void alertSound(float pitch) {
+        mc().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING, pitch));
+    }
+
     // ---------------- PvP ----------------
 
     @Override

@@ -64,6 +64,10 @@ public class HudConfig {
     public boolean armorWarn = false;
     /** 갑옷 경고 기준 (남은 내구도 %) */
     public int armorWarnPct = 10;
+    /** 금갑옷 알림: 금 갑옷 내구도가 goldArmorPct% 이하가 되는 순간 소리 + 화면 알림 */
+    public boolean goldArmorWarn = true;
+    public int goldArmorPct = 50;
+    public boolean goldArmorSound = true;
     /** 엔티티 히트박스 표시 */
     public boolean hitboxes = false;
     /** OptiClient 크로스헤어 사용 */

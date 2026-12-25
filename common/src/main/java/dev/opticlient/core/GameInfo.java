@@ -87,6 +87,15 @@ public interface GameInfo {
         return -1;
     }
 
+    /** 아이템 id 경로 (golden_helmet 등). 모르면 null */
+    default String itemId(Object stack) {
+        return null;
+    }
+
+    /** 알림 소리 (노트블록 띵). pitch 0.5~2 */
+    default void alertSound(float pitch) {
+    }
+
     /** 배고픔 (0~20) */
     default int food() {
         return 20;
