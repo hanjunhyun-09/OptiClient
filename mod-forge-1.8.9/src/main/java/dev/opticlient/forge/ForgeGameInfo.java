@@ -169,6 +169,16 @@ final class ForgeGameInfo implements GameInfo {
         return out;
     }
 
+    @Override
+    public List<Object> effectTypes() {
+        List<Object> out = new ArrayList<Object>();
+        for (PotionEffect pe : mc().thePlayer.getActivePotionEffects()) {
+            int id = pe.getPotionID();
+            out.add(id >= 0 && id < net.minecraft.potion.Potion.potionTypes.length ? net.minecraft.potion.Potion.potionTypes[id] : null);
+        }
+        return out;
+    }
+
     // ---------------- PvP ----------------
 
     @Override

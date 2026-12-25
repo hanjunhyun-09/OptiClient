@@ -6,6 +6,7 @@
   "client": [
     "AttackMixin",
     "CameraMixin",
+    "ChestScreenMixin",
     "CrosshairMixin",
     "EntityTurnMixin",
     "FireOverlayMixin",

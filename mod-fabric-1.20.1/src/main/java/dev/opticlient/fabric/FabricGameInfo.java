@@ -167,6 +167,13 @@ final class FabricGameInfo implements GameInfo {
         return out;
     }
 
+    @Override
+    public List<Object> effectTypes() {
+        List<Object> out = new ArrayList<>();
+        for (StatusEffectInstance e : mc().player.getStatusEffects()) out.add(e.getEffectType());
+        return out;
+    }
+
     // ---------------- PvP ----------------
 
     @Override

@@ -16,6 +16,10 @@ public interface HudRenderer {
     /** stack은 각 버전의 ItemStack 객체 (null이면 그리지 않음) */
     void item(Object stack, int x, int y);
 
+    /** 포션 효과 아이콘. effect 는 GameInfo.effectTypes() 의 원소, size 는 한 변 픽셀 (18 = 원래 크기) */
+    default void effectIcon(Object effect, int x, int y, int size) {
+    }
+
     /** 확대/축소한 글자 (기본 구현은 원래 크기) */
     default void scaledText(String s, int x, int y, int argb, boolean shadow, float scale) {
         text(s, x, y, argb, shadow);

@@ -17,6 +17,7 @@ import net.minecraft.text.Text;
  * 크리에이티브 월드 생성 → 갑옷/효과 지급 → HUD·메뉴 스크린샷 → FPS 부스트 전후 측정 → 밤/밝기 스크린샷 → 종료.
  */
 final class DevAutoTest {
+    private static final boolean QUICK = System.getenv("OPTICLIENT_AUTOTEST_QUICK") != null;
     private static int state;
     private static int wait;
     private static int total;
@@ -148,6 +149,14 @@ final class DevAutoTest {
                 cmd(mc, "item replace entity @s weapon.mainhand with diamond_sword");
                 cmd(mc, "effect give @s speed 300 1");
                 cmd(mc, "effect give @s strength 300 0");
+                // 포션 아이콘 확인: 곧 끝나는 효과(빨간 깜빡임) 포함
+                cmd(mc, "effect give @s regeneration 8 1");
+                cmd(mc, "effect give @s fire_resistance 200 0");
+                cmd(mc, "effect give @s night_vision 400 0");
+                for (String id : new String[]{"potions", "direction", "system"}) {
+                    HudConfig.ModuleState s = OptiCore.config.modules.get(id);
+                    if (s != null) s.enabled = true;
+                }
                 cmd(mc, "give @s golden_apple 12");
                 cmd(mc, "give @s ender_pearl 16");
                 cmd(mc, "give @s cobblestone 64");
@@ -180,6 +189,14 @@ final class DevAutoTest {
                     return;
                 }
                 shot(mc, "hud");
+                if (QUICK) { // 빠른 확인: HUD 스크린샷만 몇 장 찍고 끝
+                    HudConfig.ModuleState po = OptiCore.config.modules.get("potions");
+                    if (po.opts == null) po.opts = new java.util.HashMap<>();
+                    po.opts.put("small", true);
+                    wait = 10;
+                    state = 70;
+                    return;
+                }
                 mc.setScreen(new EditorScreen());
                 wait = 20;
                 state = 5;
@@ -319,6 +336,18 @@ final class DevAutoTest {
                 OptiCore.config.fullbright = false;
                 log("완료");
                 wait = 10;
+                state = 12;
+            }
+            case 70 -> {
+                shot(mc, "hud-small");
+                OptiCore.config.modules.get("potions").opts.put("small", false);
+                OptiCore.config.modules.get("potions").opts.put("icons", false);
+                wait = 10;
+                state = 71;
+            }
+            case 71 -> {
+                shot(mc, "hud-text");
+                OptiCore.config.modules.get("potions").opts.clear();
                 state = 12;
             }
             case 12 -> {

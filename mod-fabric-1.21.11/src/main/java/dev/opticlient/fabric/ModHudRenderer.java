@@ -1,6 +1,10 @@
 package dev.opticlient.fabric;
 
 import dev.opticlient.core.HudRenderer;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.core.Holder;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
@@ -66,5 +70,12 @@ final class ModHudRenderer implements HudRenderer {
         if (!(stack instanceof ItemStack s) || s.isEmpty()) return;
         g.renderItem(s, x, y);
         g.renderItemDecorations(font, s, x, y);
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void effectIcon(Object effect, int x, int y, int size) {
+        if (!(effect instanceof Holder<?> h)) return;
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, Gui.getMobEffectSprite((Holder<MobEffect>) h), x, y, size, size);
     }
 }

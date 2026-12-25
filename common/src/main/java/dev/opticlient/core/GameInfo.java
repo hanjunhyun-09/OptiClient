@@ -43,6 +43,11 @@ public interface GameInfo {
     /** "신속 II: 1:23" 형식의 효과 목록 */
     List<String> effects();
 
+    /** effects() 와 같은 순서의 효과 종류 객체 (아이콘 그리기용, HudRenderer.effectIcon 에 넘김). 모르면 빈 목록 */
+    default List<Object> effectTypes() {
+        return Collections.emptyList();
+    }
+
     // ---------------- PvP 정보 (버전마다 구현) ----------------
 
     /** 내 체력 */

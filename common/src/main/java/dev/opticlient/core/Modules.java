@@ -41,6 +41,8 @@ public final class Modules {
         list.add(new PvpStats());
         list.add(new DeathPos());
         list.add(new WorldInfo());
+        list.add(new Direction());
+        list.add(new SystemUsage());
         return list;
     }
 
@@ -169,7 +171,7 @@ public final class Modules {
     static final class Potions extends Module.TextModule {
         Potions() {
             super("potions", "포션 효과", true, AUTO, AUTO);
-            meta("PvP", "효과 · 레벨 · 남은 시간", Icons.POTION);
+            meta("PvP", "효과 아이콘 · 레벨 · 남은 시간", Icons.POTION);
         }
 
         @Override
@@ -184,23 +186,97 @@ public final class Modules {
 
         @Override
         public List<Option> options() {
-            return Collections.singletonList(new Option("ending", "10초 안에 끝나는 효과 빨갛게", true));
+            return Arrays.asList(
+                    new Option("icons", "포션 아이콘 표시", true),
+                    new Option("small", "작게 한 줄로 (아이콘도 작게)", false),
+                    new Option("ending", "10초 안에 끝나는 효과 빨갛게", true));
         }
 
-        @Override
-        protected int valueColor(String line, HudConfig cfg) {
-            if (!opt("ending")) return cfg.textColor;
-            // "신속 II: 1:23" → 남은 초
+        /** "신속 II: 1:23" 이 10초 안에 끝나는지 */
+        static boolean ending(String line) {
             int c = line.lastIndexOf(':');
             int c2 = c > 0 ? line.lastIndexOf(' ', c) : -1;
             try {
                 int min = Integer.parseInt(line.substring(c2 + 1, c).trim());
                 int sec = Integer.parseInt(line.substring(c + 1).trim());
-                if (min * 60 + sec <= 10) return (System.currentTimeMillis() / 400) % 2 == 0 ? 0xFFFF5555 : 0xFFFFD166;
+                return min * 60 + sec <= 10;
             } catch (RuntimeException ignored) {
-                // ∞ 등
+                return false; // ∞ 등
             }
-            return cfg.textColor;
+        }
+
+        private static int blink() {
+            return (System.currentTimeMillis() / 400) % 2 == 0 ? 0xFFFF5555 : 0xFFFFD166;
+        }
+
+        @Override
+        protected int valueColor(String line, HudConfig cfg) {
+            return opt("ending") && ending(line) ? blink() : cfg.textColor;
+        }
+
+        @Override
+        public void render(HudRenderer r, GameInfo g, HudConfig cfg, int x, int y, boolean editing) {
+            if (!opt("icons")) {
+                super.render(r, g, cfg, x, y, editing);
+                return;
+            }
+            List<String> ls = g.effects();
+            List<Object> types = g.effectTypes();
+            boolean fake = false;
+            if (ls.isEmpty()) {
+                if (!editing) {
+                    lastW = lastH = 0;
+                    return;
+                }
+                ls = preview();
+                fake = true;
+            }
+            boolean small = opt("small");
+            int lh = r.lineHeight();
+            int icon = small ? 9 : 18;
+            int rowH = small ? Math.max(lh, icon + 1) : 20;
+            int gap = small ? 3 : 4;
+
+            int textW = 0;
+            for (String s : ls) {
+                if (small) {
+                    textW = Math.max(textW, line(r, cfg, s, 0, 0, false));
+                } else {
+                    int c = s.lastIndexOf(": ");
+                    String name = c > 0 ? s.substring(0, c) : s;
+                    String time = c > 0 ? s.substring(c + 2) : "";
+                    textW = Math.max(textW, Math.max(r.width(name), r.width(time)));
+                }
+            }
+            int w = Theme.padLeft() + icon + gap + textW + Theme.padRight();
+            int h = Theme.padY() * 2 + ls.size() * rowH - (rowH - icon > 1 ? rowH - icon - 1 : 0);
+            Theme.panel(r, x, y, w, h);
+            for (int i = 0; i < ls.size(); i++) {
+                String s = ls.get(i);
+                int ix = x + Theme.padLeft();
+                int ry = y + Theme.padY() + i * rowH;
+                Object t = !fake && i < types.size() ? types.get(i) : null;
+                if (t != null) {
+                    r.effectIcon(t, ix, ry, icon);
+                } else if (fake) {
+                    // 편집 화면 미리보기: 물약 모양 대신 색 네모
+                    int col = i == 0 ? 0xFF7CAFC6 : 0xFF932423;
+                    Theme.round(r, ix + 1, ry + 1, ix + icon - 1, ry + icon - 1, col, small ? 1 : 3);
+                }
+                int tx = ix + icon + gap;
+                if (small) {
+                    line(r, cfg, s, tx, ry + (icon - lh + 1) / 2 + 1, true, valueColor(s, cfg));
+                } else {
+                    int c = s.lastIndexOf(": ");
+                    String name = c > 0 ? s.substring(0, c) : s;
+                    String time = c > 0 ? s.substring(c + 2) : "";
+                    r.text(name, tx, ry, cfg.textColor, cfg.shadow);
+                    int tc = opt("ending") && ending(s) ? blink() : Theme.label(tx, ry);
+                    r.text(time, tx, ry + lh, tc, cfg.shadow);
+                }
+            }
+            lastW = w;
+            lastH = h;
         }
     }
 
@@ -754,6 +830,108 @@ public final class Modules {
         protected int valueColor(String line, HudConfig cfg) {
             int c = PvpAids.reachColor();
             return c != 0 ? c : cfg.textColor;
+        }
+    }
+
+    /** 보는 방향 8방위 (N, NE, E ... NW) + 각도 */
+    static final class Direction extends Module.TextModule {
+        private static final String[] EN = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+        private static final String[] KO = {"북", "북동", "동", "남동", "남", "남서", "서", "북서"};
+        private static final String[] AXIS = {"-Z", "+X -Z", "+X", "+X +Z", "+Z", "-X +Z", "-X", "-X -Z"};
+
+        Direction() {
+            super("direction", "방향", false, AUTO, AUTO);
+            meta("HUD", "보는 방향 N · NE · NW … 와 각도", Icons.COMPASS);
+        }
+
+        @Override
+        public List<Option> options() {
+            return Arrays.asList(
+                    new Option("deg", "각도 표시 (북=0°)", true),
+                    new Option("axis", "좌표축 표시 (-X -Z 등)", false),
+                    new Option("korean", "한글로 표시 (북서 등)", false));
+        }
+
+        @Override
+        protected List<String> lines(GameInfo g) {
+            // 마크 yaw: 0=남(+Z), 90=서, 180=북, 270=동 → 나침반 각도(북=0, 동=90)로 바꾼다
+            float heading = ((g.yaw() + 180f) % 360f + 360f) % 360f;
+            int i = Math.round(heading / 45f) & 7;
+            StringBuilder b = new StringBuilder("방향: ").append(opt("korean") ? KO[i] : EN[i]);
+            if (opt("deg")) b.append(' ').append(Math.round(heading) % 360).append('°');
+            if (opt("axis")) b.append(" (").append(AXIS[i]).append(')');
+            return Collections.singletonList(b.toString());
+        }
+
+        @Override
+        protected List<String> preview() {
+            return Collections.singletonList("방향: NW 315°");
+        }
+    }
+
+    /** 컴퓨터 CPU · 램 사용량 */
+    static final class SystemUsage extends Module.TextModule {
+        SystemUsage() {
+            super("system", "CPU · 램", false, AUTO, AUTO);
+            meta("성능", "CPU 사용량 · 램 사용량", Icons.CPU);
+        }
+
+        @Override
+        public List<Option> options() {
+            return Arrays.asList(
+                    new Option("cpu", "CPU 사용량 표시", true),
+                    new Option("gameCpu", "게임이 쓰는 CPU 따로 표시", true),
+                    new Option("ram", "컴퓨터 램 사용량 표시", true),
+                    new Option("gameRam", "게임 메모리도 표시", false),
+                    new Option("warn", "많이 쓰면 노랑/빨강", true));
+        }
+
+        @Override
+        protected List<String> lines(GameInfo g) {
+            SystemStats.touch();
+            List<String> out = new ArrayList<String>();
+            if (opt("cpu")) {
+                String v = pct(SystemStats.cpu);
+                if (opt("gameCpu") && SystemStats.procCpu >= 0) v += " (게임 " + pct(SystemStats.procCpu) + ")";
+                out.add("CPU: " + v);
+            }
+            if (opt("ram")) {
+                long t = SystemStats.ramTotal, u = SystemStats.ramUsed;
+                out.add("램: " + (t <= 0 ? "-" : String.format(Locale.ROOT, "%.1f/%.1fGB (%d%%)", u / 1073741824.0, t / 1073741824.0, u * 100 / t)));
+            }
+            if (opt("gameRam")) {
+                Runtime rt = Runtime.getRuntime();
+                long used = (rt.totalMemory() - rt.freeMemory()) >> 20;
+                long max = rt.maxMemory() >> 20;
+                out.add("게임 메모리: " + used + "/" + max + "MB (" + (max > 0 ? used * 100 / max : 0) + "%)");
+            }
+            return out;
+        }
+
+        private static String pct(double v) {
+            return v < 0 ? "-" : Math.round(v * 100) + "%";
+        }
+
+        @Override
+        protected List<String> preview() {
+            return Arrays.asList("CPU: 23% (게임 9%)", "램: 9.8/31.9GB (31%)");
+        }
+
+        @Override
+        protected int valueColor(String line, HudConfig cfg) {
+            if (!opt("warn")) return cfg.textColor;
+            double v = -1;
+            if (line.startsWith("CPU")) {
+                v = SystemStats.cpu;
+            } else if (line.startsWith("램") && SystemStats.ramTotal > 0) {
+                v = SystemStats.ramUsed / (double) SystemStats.ramTotal;
+            } else if (line.startsWith("게임")) {
+                Runtime rt = Runtime.getRuntime();
+                v = rt.maxMemory() > 0 ? (rt.totalMemory() - rt.freeMemory()) / (double) rt.maxMemory() : -1;
+            }
+            if (v >= 0.9) return 0xFFFF5555;
+            if (v >= 0.75) return 0xFFFFD166;
+            return cfg.textColor;
         }
     }
 }

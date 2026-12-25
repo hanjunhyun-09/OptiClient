@@ -169,6 +169,13 @@ final class MojGameInfo implements GameInfo {
         return out;
     }
 
+    @Override
+    public List<Object> effectTypes() {
+        List<Object> out = new ArrayList<>();
+        for (MobEffectInstance e : mc().player.getActiveEffects()) out.add(e.getEffect());
+        return out;
+    }
+
     // ---------------- PvP ----------------
 
     @Override

@@ -1,6 +1,8 @@
 package dev.opticlient.fabric;
 
 import dev.opticlient.core.HudRenderer;
+import net.minecraft.entity.effect.StatusEffect;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
@@ -75,5 +77,12 @@ final class FabricHudRenderer implements HudRenderer {
         ctx.draw(); // 아이템이 배경 아래로 가지 않게 먼저 그린다
         ctx.drawItem(s, x, y);
         ctx.drawItemInSlot(tr, s, x, y);
+    }
+
+    @Override
+    public void effectIcon(Object effect, int x, int y, int size) {
+        if (!(effect instanceof StatusEffect e)) return;
+        ctx.draw(); // 배경 사각형을 먼저 그려 아이콘이 가려지지 않게
+        ctx.drawSprite(x, y, 0, size, size, MinecraftClient.getInstance().getStatusEffectSpriteManager().getSprite(e));
     }
 }

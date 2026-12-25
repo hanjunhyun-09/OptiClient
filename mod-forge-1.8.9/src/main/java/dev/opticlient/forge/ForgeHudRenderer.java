@@ -108,4 +108,23 @@ final class ForgeHudRenderer implements HudRenderer {
         GlStateManager.disableRescaleNormal();
         GlStateManager.popMatrix();
     }
+
+    private static final net.minecraft.util.ResourceLocation INVENTORY = new net.minecraft.util.ResourceLocation("textures/gui/container/inventory.png");
+
+    @Override
+    public void effectIcon(Object effect, int x, int y, int size) {
+        if (!(effect instanceof net.minecraft.potion.Potion)) return;
+        net.minecraft.potion.Potion p = (net.minecraft.potion.Potion) effect;
+        if (!p.hasStatusIcon()) return;
+        flush();
+        int idx = p.getStatusIconIndex();
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, 0);
+        if (size != 18) GlStateManager.scale(size / 18f, size / 18f, 1f);
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        GlStateManager.enableBlend();
+        mc.getTextureManager().bindTexture(INVENTORY);
+        Gui.drawModalRectWithCustomSizedTexture(0, 0, idx % 8 * 18, 198 + idx / 8 * 18, 18, 18, 256, 256);
+        GlStateManager.popMatrix();
+    }
 }

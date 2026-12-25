@@ -16,6 +16,7 @@ import java.lang.reflect.Method;
  * 크리에이티브 월드 생성 → 갑옷/효과 지급 → HUD·메뉴 스크린샷 → FPS 부스트 전후 측정 → 밤/밝기 스크린샷 → 종료.
  */
 final class DevAutoTest {
+    private static final boolean QUICK = System.getenv("OPTICLIENT_AUTOTEST_QUICK") != null;
     private static int state;
     private static int wait;
     private static int total;
@@ -106,6 +107,13 @@ final class DevAutoTest {
                 cmd(mc, "item replace entity @s weapon.mainhand with diamond_sword");
                 cmd(mc, "effect give @s speed 300 1");
                 cmd(mc, "effect give @s strength 300 0");
+                cmd(mc, "effect give @s regeneration 8 1");
+                cmd(mc, "effect give @s fire_resistance 200 0");
+                cmd(mc, "effect give @s night_vision 400 0");
+                for (String id : new String[]{"potions", "direction", "system"}) {
+                    HudConfig.ModuleState s = OptiCore.config.modules.get(id);
+                    if (s != null) s.enabled = true;
+                }
                 for (String id : new String[]{"speed", "clock"}) {
                     HudConfig.ModuleState s = OptiCore.config.modules.get(id);
                     if (s != null) s.enabled = true;
@@ -123,6 +131,14 @@ final class DevAutoTest {
                     return;
                 }
                 shot(mc, "hud");
+                if (QUICK) {
+                    HudConfig.ModuleState po = OptiCore.config.modules.get("potions");
+                    if (po.opts == null) po.opts = new java.util.HashMap<>();
+                    po.opts.put("small", true);
+                    wait = 10;
+                    state = 70;
+                    return;
+                }
                 mc.setScreen(new EditorScreen());
                 wait = 20;
                 state = 5;
@@ -185,6 +201,11 @@ final class DevAutoTest {
                 OptiCore.config.fullbright = false;
                 log("완료");
                 wait = 10;
+                state = 12;
+            }
+            case 70 -> {
+                shot(mc, "hud-small");
+                OptiCore.config.modules.get("potions").opts.clear();
                 state = 12;
             }
             case 12 -> {
