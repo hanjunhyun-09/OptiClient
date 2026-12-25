@@ -67,18 +67,25 @@ final class SystemStats {
         } catch (Throwable t) {
             return; // 이 자바에서는 못 읽음 → "-" 표시
         }
+        boolean first = true;
         while (true) {
             try {
                 if (System.currentTimeMillis() - lastAsk < 5000) {
-                    double c = num(mCpu, bean);
-                    cpu = c < 0 || c > 1 ? -1 : c;
-                    double p = num(mProc, bean);
-                    procCpu = p < 0 || p > 1 ? -1 : p;
+                    // 램은 바로 읽히고, CPU 는 윈도우에서 처음 한 번이 1~2초 걸려서 램을 먼저 읽는다
                     double total = num(mTotal, bean);
                     double free = num(mFree, bean);
                     if (total > 0 && free >= 0) {
                         ramTotal = (long) total;
                         ramUsed = (long) (total - free);
+                    }
+                    double c = num(mCpu, bean);
+                    double p = num(mProc, bean);
+                    if (first) {
+                        first = false; // 첫 번째 값은 비교할 기준이 없어 0 이 나온다 → 버림
+                    } else {
+                        procCpu = p < 0 || p > 1 ? -1 : p;
+                        // 전체가 게임 몫보다 작게 나오는 경우(측정 시점 차이) 게임 몫에 맞춘다
+                        cpu = c < 0 || c > 1 ? -1 : Math.max(c, procCpu);
                     }
                 }
                 Thread.sleep(1000);

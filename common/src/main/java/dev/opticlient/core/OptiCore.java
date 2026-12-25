@@ -66,6 +66,11 @@ public final class OptiCore {
                 config.modules.put(m.id, new HudConfig.ModuleState(m.defEnabled, m.defX, m.defY));
             }
         }
+        if (!config.directionDefaultApplied) {
+            HudConfig.ModuleState d = config.modules.get("direction");
+            if (d != null) d.enabled = true;
+            config.directionDefaultApplied = true;
+        }
         // 새 디자인(자동 정렬)으로 바뀌면 위치를 기본값으로 돌린다
         if (config.layoutVersion < LAYOUT_VERSION) {
             for (Module m : MODULES) {

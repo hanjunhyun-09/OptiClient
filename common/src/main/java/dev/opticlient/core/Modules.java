@@ -271,7 +271,7 @@ public final class Modules {
                     String name = c > 0 ? s.substring(0, c) : s;
                     String time = c > 0 ? s.substring(c + 2) : "";
                     r.text(name, tx, ry, cfg.textColor, cfg.shadow);
-                    int tc = opt("ending") && ending(s) ? blink() : Theme.label(tx, ry);
+                    int tc = opt("ending") && ending(s) ? blink() : 0xFFAAAAAA; // 남은 시간은 회색, 곧 끝나면 빨강/노랑
                     r.text(time, tx, ry + lh, tc, cfg.shadow);
                 }
             }
@@ -833,15 +833,15 @@ public final class Modules {
         }
     }
 
-    /** 보는 방향 8방위 (N, NE, E ... NW) + 각도 */
+    /** 방위: 보는 방향 8방위 (N, NE, E ... NW) + 각도 */
     static final class Direction extends Module.TextModule {
         private static final String[] EN = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
         private static final String[] KO = {"북", "북동", "동", "남동", "남", "남서", "서", "북서"};
         private static final String[] AXIS = {"-Z", "+X -Z", "+X", "+X +Z", "+Z", "-X +Z", "-X", "-X -Z"};
 
         Direction() {
-            super("direction", "방향", false, AUTO, AUTO);
-            meta("HUD", "보는 방향 N · NE · NW … 와 각도", Icons.COMPASS);
+            super("direction", "방위", true, AUTO, AUTO);
+            meta("HUD", "보는 방위 N · NE · NW … 와 각도", Icons.COMPASS);
         }
 
         @Override
@@ -857,7 +857,7 @@ public final class Modules {
             // 마크 yaw: 0=남(+Z), 90=서, 180=북, 270=동 → 나침반 각도(북=0, 동=90)로 바꾼다
             float heading = ((g.yaw() + 180f) % 360f + 360f) % 360f;
             int i = Math.round(heading / 45f) & 7;
-            StringBuilder b = new StringBuilder("방향: ").append(opt("korean") ? KO[i] : EN[i]);
+            StringBuilder b = new StringBuilder("방위: ").append(opt("korean") ? KO[i] : EN[i]);
             if (opt("deg")) b.append(' ').append(Math.round(heading) % 360).append('°');
             if (opt("axis")) b.append(" (").append(AXIS[i]).append(')');
             return Collections.singletonList(b.toString());
@@ -865,7 +865,7 @@ public final class Modules {
 
         @Override
         protected List<String> preview() {
-            return Collections.singletonList("방향: NW 315°");
+            return Collections.singletonList("방위: NW 315°");
         }
     }
 

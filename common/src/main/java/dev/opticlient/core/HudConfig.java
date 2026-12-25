@@ -26,6 +26,8 @@ public class HudConfig {
     public boolean pvpBoost = false;
     /** 1.8.9: PvP 부스트를 기본으로 켜 두었는지 (한 번만 켜고, 그 뒤로는 사용자가 정한 값을 따름) */
     public boolean boostDefaultApplied = false;
+    /** 방위 HUD 를 기본으로 켜 두었는지 (v1.0.8 에서 꺼진 채로 생긴 설정도 한 번만 켜고, 그 뒤로는 사용자가 정한 값을 따름) */
+    public boolean directionDefaultApplied = false;
     /** PvP FPS 부스트 때 렌더 거리 */
     public int boostRenderDistance = 6;
     public boolean shadow = true;
